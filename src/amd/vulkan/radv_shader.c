@@ -71,6 +71,17 @@ get_nir_options_for_stage(struct radv_compiler_info *compiler_info, mesa_shader_
 
    ac_nir_set_options(compiler_info->ac, compiler_info->key.use_llvm, options);
 
+   /* Preserve explicit packed DOT operations for the standalone compute probe only. */
+   if (stage == MESA_SHADER_COMPUTE && compiler_info->key.xclipse_isa_probe) {
+      options->has_sdot_4x8 = true;
+      options->has_udot_4x8 = true;
+      options->has_sudot_4x8 = true;
+      options->has_sdot_4x8_sat = true;
+      options->has_udot_4x8_sat = true;
+      options->has_sudot_4x8_sat = true;
+      options->has_dot_2x16 = false;
+   }
+
    if (split_fma) {
       if (options->float_mul_add16 & nir_float_muladd_support_has_ffma)
          options->float_mul_add16 |= nir_float_muladd_support_prefers_split;
@@ -3603,6 +3614,7 @@ radv_aco_fill_compiler_options(struct aco_compiler_options *aco_info, const stru
    aco_info->has_vopd = aco_info->gfx_level >= GFX11 && !compiler_info->hw.gfx11_isa;
    aco_info->no_delay_alu = compiler_info->hw.gfx11_isa;
    aco_info->no_permlane64 = compiler_info->hw.gfx11_isa;
+   aco_info->xclipse_isa_probe = 0;
    aco_info->gfx10_global_offsets = compiler_info->hw.gfx11_isa;
    aco_info->swizzle_no_idxen = compiler_info->hw.gfx11_isa;
    /* Set per shader in shader_compile(): RADV's own shaders only. */
@@ -3728,6 +3740,8 @@ radv_shader_nir_to_asm(const struct radv_compiler_info *compiler_info, struct ra
        * there sends all of them past GL1: Fenyx on the 530 lost about 5% and Eden on the 940
        * "tanked a lot". */
       ac_opts.device_scope_dlc = compiler_info->hw.gfx11_isa && is_meta_shader(shaders[0]);
+      if (stage == MESA_SHADER_COMPUTE && !is_meta_shader(shaders[0]))
+         ac_opts.xclipse_isa_probe = compiler_info->key.xclipse_isa_probe;
       radv_aco_convert_shader_info(&ac_info, info, args, compiler_info);
 
       if (compiler_info->key.use_elf) {

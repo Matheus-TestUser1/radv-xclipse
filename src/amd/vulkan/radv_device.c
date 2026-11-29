@@ -11,6 +11,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 
 #ifdef __linux__
@@ -1231,6 +1232,16 @@ radv_device_init_compiler_info(struct radv_device *device)
    /* See radeon_info::gfx11_shader_core: the shader core is GFX11 even though gfx_level is
     * GFX10_3, so the ISA must be compiled as GFX11. */
    bool gfx11_isa = pdev->info.gfx11_shader_core;
+   /* Diagnostic only: restrict the override to the Xclipse 940 and ACO. */
+   unsigned xclipse_isa_probe = 0;
+   const char *probe = getenv("RADV_XCLIPSE_ISA_PROBE");
+   if (probe && pdev->info.xclipse_model == AC_XCLIPSE_940 && !pdev->use_llvm &&
+       (gfx11_isa || pdev->info.gfx_level == GFX11)) {
+      if (!strcmp(probe, "dot4"))
+         xclipse_isa_probe = 1;
+      else if (!strcmp(probe, "dot8"))
+         xclipse_isa_probe = 2;
+   }
 
    struct radv_compiler_info info = {
       /* Hardware info */
@@ -1251,6 +1262,7 @@ radv_device_init_compiler_info(struct radv_device *device)
             /* Shader features */
             .use_llvm = pdev->use_llvm,
             .xclipse_coopmat_alu = pdev->xclipse_coopmat_alu ? 2 : 0,
+            .xclipse_isa_probe = xclipse_isa_probe,
             .use_ngg = pdev->use_ngg,
             .use_ngg_culling = pdev->use_ngg_culling,
             .nggc_max_ps_params = nggc_max_ps_params,

@@ -607,7 +607,8 @@ struct radv_compiler_info {
       uint32_t use_elf : 1;
       /* Versioned cache tag: 0=disabled, 1=legacy ALU, 2=fixed-broadcast ALU. */
       uint32_t xclipse_coopmat_alu : 2;
-      uint32_t padding : 23;
+      uint32_t xclipse_isa_probe : 2; /* Diagnostic cache tag: 0 off, 1 DOT4, 2 DOT8. */
+      uint32_t padding : 21;
 
       int32_t force_aniso;
 

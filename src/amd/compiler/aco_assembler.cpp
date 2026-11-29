@@ -15,6 +15,7 @@
 #include "ac_shader_util.h"
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
 #include <map>
 #include <vector>
 
@@ -1163,6 +1164,7 @@ emit_vop3p_instruction(asm_context& ctx, std::vector<uint32_t>& out, const Instr
    for (unsigned i = 0; i < 3; i++)
       encoding |= vop3.neg_hi[i] << (8 + i);
    encoding |= reg(ctx, instr->definitions[0], 8);
+   const uint32_t word0 = encoding;
    out.push_back(encoding);
    encoding = 0;
 
@@ -1176,6 +1178,12 @@ emit_vop3p_instruction(asm_context& ctx, std::vector<uint32_t>& out, const Instr
    for (unsigned i = 0; i < 3; i++)
       encoding |= vop3.neg_lo[i] << (29 + i);
    out.push_back(encoding);
+   if (ctx.program->xclipse_isa_probe &&
+       (instr->opcode == aco_opcode::v_dot4_i32_iu8 || instr->opcode == aco_opcode::v_dot4_u32_u8 ||
+        instr->opcode == aco_opcode::v_dot8_i32_iu4 || instr->opcode == aco_opcode::v_dot8_u32_u4)) {
+      std::fprintf(stderr, "X940_ISA_WORD|mode=%u|wave=%u|op=0x%x|words=%08x %08x\\n",
+                   ctx.program->xclipse_isa_probe, ctx.program->wave_size, opcode, word0, encoding);
+   }
 }
 
 void

@@ -301,6 +301,17 @@ emit_idot_instruction(isel_context* ctx, nir_alu_instr* instr, aco_opcode op, Te
          has_sgpr = src[i].type() == RegType::sgpr;
    }
 
+   /* DOT8 mode deliberately reinterprets packed 4x8 inputs as eight 4-bit values.
+    * Never use this mode for normal Vulkan workloads. The diagnostic oracle checks
+    * the reinterpreted operands. Keep all register, clamp and signedness fields. */
+   if (ctx->options->gfx_level == GFX11 && ctx->options->xclipse_isa_probe &&
+       (op == aco_opcode::v_dot4_i32_iu8 || op == aco_opcode::v_dot4_u32_u8)) {
+      ctx->program->xclipse_isa_probe = ctx->options->xclipse_isa_probe;
+      if (ctx->options->xclipse_isa_probe == 2)
+         op = op == aco_opcode::v_dot4_i32_iu8 ? aco_opcode::v_dot8_i32_iu4 :
+                                                aco_opcode::v_dot8_u32_u4;
+   }
+
    Builder bld = create_alu_builder(ctx, instr);
    VALU_instruction& vop3p =
       bld.vop3p(op, Definition(dst), src[0], src[1], src[2], 0x0, 0x7)->valu();

@@ -2363,6 +2363,7 @@ public:
     * with textureGrad). Use NSA only when every operand gets its own slot, as on GFX10.3.
     * See lower_image_sample(). */
    bool gfx10_nsa = false;
+   unsigned xclipse_isa_probe = 0;
    bool is_prolog = false;
    bool is_epilog = false;
 
